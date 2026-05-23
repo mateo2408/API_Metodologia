@@ -1,0 +1,11 @@
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/exception/ResourceNotFoundException.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/TodoApiApplication.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/exception/ErrorDetails.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/model/Task.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/exception/GlobalExceptionHandler.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/dto/TaskRequest.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/controller/TaskController.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/service/TaskService.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/dto/TaskResponse.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/model/TaskStatus.java
+/Users/mateocisneros/Antigravity/API_Metodologia/src/main/java/com/metodos/todoapi/repository/TaskRepository.java

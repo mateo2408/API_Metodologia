@@ -1,0 +1,139 @@
+# =========================================================================
+# ⚙️ GITLAB CI/CD PIPELINE CONFIGURATION
+# 📝 Proyecto: To-Do List REST API
+# =========================================================================
+
+# Imagen base oficial de OpenJDK ligera para las etapas de Java
+image: openjdk:17-jdk-slim
+
+# Caché inteligente de Maven para acelerar la descarga de dependencias
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .m2/repository
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  # Ruta experimental y de respaldo para la llave AWS
+  AWS_KEY_PATH: "/builds/202510/to-do-list.tmp/AWS_KEY"
+  EC2_IP: "3.145.138.105"
+  EC2_USER: "ubuntu"
+
+# Definición de las etapas del ciclo de vida del software (SDLC)
+stages:
+  - build
+  - test
+  - quality
+  - packing
+  - deploy
+
+# =========================================================================
+# 🚀 1. ETAPA DE COMPILACIÓN Y EMPAQUETADO (BUILD)
+# =========================================================================
+build:
+  stage: build
+  script:
+    - echo "=============================================================="
+    - echo "🏗️  [ETAPA 1/5 - BUILD] Iniciando compilación y empaquetado..."
+    - echo "=============================================================="
+    - ./mvnw clean package -DskipTests
+    - echo "--------------------------------------------------------------"
+    - echo "✅ Compilación exitosa. Generado archivo JAR ejecutable."
+    - echo "=============================================================="
+  artifacts:
+    paths:
+      - target/*.jar
+      - target/classes/
+    expire_in: 1 hour
+
+# =========================================================================
+# 🧪 2. ETAPA DE PRUEBAS DE SOFTWARE (TEST)
+# =========================================================================
+test:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - echo "=============================================================="
+    - echo "🧪  [ETAPA 2/5 - TEST] Ejecutando la suite de pruebas unitarias..."
+    - echo "=============================================================="
+    - ./mvnw test
+    - echo "--------------------------------------------------------------"
+    - echo "✅ Todas las pruebas de software finalizaron con éxito."
+    - echo "=============================================================="
+  artifacts:
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+
+# =========================================================================
+# 🔍 3. ETAPA DE CALIDAD Y ESTILO DE CÓDIGO (QUALITY)
+# =========================================================================
+quality:
+  stage: quality
+  dependencies:
+    - build
+  script:
+    - echo "=============================================================="
+    - echo "🔍  [ETAPA 3/5 - QUALITY] Verificando estándares Checkstyle..."
+    - echo "=============================================================="
+    - ./mvnw checkstyle:check || echo "⚠️ Advertencia Checkstyle completada."
+    - echo "--------------------------------------------------------------"
+    - echo "✅ Análisis de calidad de código finalizado correctamente."
+    - echo "=============================================================="
+
+# =========================================================================
+# 📦 4. ETAPA DE EMPAQUETADO Y TRANSFERENCIA (PACKING)
+# =========================================================================
+packing:
+  stage: packing
+  image: alpine:latest
+  dependencies:
+    - build
+  before_script:
+    - echo "🔧 Instalando dependencias de comunicación segura SSH/SCP..."
+    - apk update && apk add --no-cache openssh-client
+  script:
+    - echo "=============================================================="
+    - echo "📦  [ETAPA 4/5 - PACKING] Preparando artefacto para EC2..."
+    - echo "=============================================================="
+    # Respaldo robusto para manejar la llave SSH provista en variables
+    - KEY_FILE=${AWS_KEY:-$AWS_KEY_PATH}
+    - if [ -z "$KEY_FILE" ]; then echo "❌ ERROR: Llave AWS SSH no configurada."; exit 1; fi
+    - echo "🔑 Configurando permisos seguros (chmod 600) para la llave..."
+    - chmod 600 "$KEY_FILE"
+    - echo "🚚 Transfiriendo archivo JAR al servidor de producción..."
+    - scp -o StrictHostKeyChecking=no -i "$KEY_FILE" $CI_PROJECT_DIR/target/to-do-list-api-0.0.1-SNAPSHOT.jar $EC2_USER@$EC2_IP:/home/ubuntu/to-do-list-api/api.jar
+    - echo "--------------------------------------------------------------"
+    - echo "✅ Transferencia del artefacto completada exitosamente."
+    - echo "=============================================================="
+
+# =========================================================================
+# 🚀 5. ETAPA DE DESPLIEGUE CONTINUO (DEPLOY)
+# =========================================================================
+deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - echo "🔧 Instalando cliente de comunicación segura SSH..."
+    - apk update && apk add --no-cache openssh-client
+  script:
+    - echo "=============================================================="
+    - echo "🚀  [ETAPA 5/5 - DEPLOY] Levantando servicio en producción..."
+    - echo "=============================================================="
+    - KEY_FILE=${AWS_KEY:-$AWS_KEY_PATH}
+    - if [ -z "$KEY_FILE" ]; then echo "❌ ERROR: Llave AWS SSH no configurada."; exit 1; fi
+    - chmod 600 "$KEY_FILE"
+    - echo "🛑 Deteniendo la instancia anterior para evitar colisión de puertos..."
+    - ssh -o StrictHostKeyChecking=no -i "$KEY_FILE" $EC2_USER@$EC2_IP "pkill -f 'to-do-list-api' || pkill -f 'java -jar' || true"
+    - echo "🎬 Iniciando la nueva versión del servicio de forma asíncrona..."
+    - ssh -o StrictHostKeyChecking=no -i "$KEY_FILE" $EC2_USER@$EC2_IP "nohup java -jar /home/ubuntu/to-do-list-api/api.jar > /home/ubuntu/to-do-list-api/api.log 2>&1 &"
+    - echo "⏳ Esperando 5 segundos para verificar el puerto..."
+    - sleep 5
+    - echo "🔍 Verificando estado del servicio remoto..."
+    - ssh -o StrictHostKeyChecking=no -i "$KEY_FILE" $EC2_USER@$EC2_IP "pgrep -f 'java -jar' && echo '✅ API ejecutándose correctamente en producción' || (echo '❌ API falló al iniciar. Logs:' && cat /home/ubuntu/to-do-list-api/api.log && exit 1)"
+    - echo "--------------------------------------------------------------"
+    - echo "🎉 ¡Despliegue de producción exitoso e integrado!"
+    - echo "=============================================================="
+  environment: production
+

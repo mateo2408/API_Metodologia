@@ -1,0 +1,15 @@
+com/metodos/todoapi/exception/ErrorDetails.class
+com/metodos/todoapi/dto/TaskResponse$TaskResponseBuilder.class
+com/metodos/todoapi/controller/TaskController.class
+com/metodos/todoapi/model/TaskStatus.class
+com/metodos/todoapi/exception/ErrorDetails$ErrorDetailsBuilder.class
+com/metodos/todoapi/dto/TaskRequest.class
+com/metodos/todoapi/model/Task$TaskBuilder.class
+com/metodos/todoapi/exception/GlobalExceptionHandler.class
+com/metodos/todoapi/model/Task.class
+com/metodos/todoapi/service/TaskService.class
+com/metodos/todoapi/dto/TaskResponse.class
+com/metodos/todoapi/TodoApiApplication.class
+com/metodos/todoapi/dto/TaskRequest$TaskRequestBuilder.class
+com/metodos/todoapi/exception/ResourceNotFoundException.class
+com/metodos/todoapi/repository/TaskRepository.class
